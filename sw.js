@@ -1,5 +1,5 @@
 // Opens from the copy on the phone at once, signal or not, and fetches any newer version for the next opening.
-const CACHE='gym-log',FILES=['./','store.js','manifest.webmanifest','icon-car-180.png','icon-car-192.png','icon-car-512.png'];
+const CACHE='gym-log',FILES=['./','store.js','manifest.webmanifest','icon-tint-180.png','icon-tint-192.png','icon-tint-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'no-cache'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
