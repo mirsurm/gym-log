@@ -64,15 +64,17 @@ nav [aria-pressed=true]{background:var(--sel);color:var(--ink);font-weight:600}
 .hist p,.past p{position:relative}p.pr{color:var(--acc);font-weight:500}p.pr::before{content:'★';content:'★'/'Record: ';position:absolute;left:-16px;font-size:13px;line-height:1.9}
 .plot .star{fill:var(--acc);font-size:18px}.in .read{margin-top:0}.in .plot{height:250px}.foot{margin:2px 0 0;text-align:center;color:var(--dim);font-size:14px}
 .fix{padding:14px 0;border-top:1px solid var(--line)}.fix:first-child{border:0;padding-top:0}.fix .top2{display:flex;justify-content:space-between;align-items:center}.fix h3{font-size:16px;margin:0}.fix small{font-size:14px;color:var(--dim)}.fix .del{color:var(--red);font-size:15px}
-.week{margin-top:26px}#jump+#weeks .week:first-child{margin-top:10px}.day{transition:background .5s}.day.hit{background:var(--sel)}.wk{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.week h2{font-size:22px;line-height:1.2;margin:0;white-space:nowrap}
+.week{margin-top:26px}#jump+#weeks .week:first-child{margin-top:10px}.day{transition:background .5s}.day.hit{background:var(--sel)}.wk{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.week h2{font-size:22px;line-height:1.2;margin:0;white-space:nowrap}
 .wk small{font-size:14px;color:var(--dim);white-space:nowrap}
-.day{display:grid;grid-template-columns:50px 98px 132px;gap:10px;align-items:center;min-height:60px;border-bottom:1px solid var(--line)}
+.day{display:grid;grid-template-columns:42px 97px minmax(0,1fr) minmax(0,1.12fr);gap:7px;align-items:center;min-height:60px;border-bottom:1px solid var(--line)}
 .day>span{color:var(--dim);font-size:15px}.day b{font-weight:600;display:block;line-height:1.25}.day small{color:var(--dim);font-size:14px}
-.day label{position:relative}.day input{width:100%;height:46px;background:var(--box);padding:0 38px 0 12px;font-size:19px;font-variant-numeric:tabular-nums}
-.day label span{position:absolute;right:12px;top:13px;font-size:14px;color:var(--dim);pointer-events:none}
+.day label{position:relative}.day input{width:100%;height:46px;background:var(--box);padding:0 30px 0 9px;font-size:18px;font-variant-numeric:tabular-nums}
+.day input::placeholder{color:transparent}.day label:last-child input{padding-right:36px}
+.day label span{position:absolute;right:8px;top:14px;font-size:13px;color:var(--dim);pointer-events:none}
+@media(max-width:360px){.day{grid-template-columns:38px 84px minmax(0,1fr) minmax(0,1fr);gap:4px}.day b{font-size:15px}.day>span{font-size:13px}.day label input,.day label:last-child input{padding:0 4px;font-size:16px}.day label span{display:none}.day input::placeholder{color:var(--ph)}}
 .day.now b{color:var(--acc)}.day.later{opacity:.5}
-.avg{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;column-gap:8px;background:var(--sel);border-radius:12px;padding:8px 12px;font-size:15px;font-weight:500}
-.avg output{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.avg{background:var(--sel);border-radius:12px;padding:7px 12px}.avg span{display:block;font-size:13px;font-weight:500}.avg div{display:flex;gap:12px}
+.avg output{font-size:18px;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .read{margin:18px 0 6px;display:flex;align-items:baseline;gap:10px}.read b{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.read span{color:var(--dim);font-size:15px}
 .plot{display:block;width:100%;height:320px;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:8px}
 .plot text{fill:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}.plot .grid{stroke:var(--line)}.plot .cross{stroke:var(--dim)}
@@ -298,11 +300,11 @@ $('add').onsubmit=ev=>{ev.preventDefault();const f=$('newname'),name=f.value.tri
   const L=mine(),e={id:db.collection('exercises').doc().id,name,day,order:L.length?L.at(-1).order+1:0};
   exs.push(e);f.value='';draw();store(e)};
 
-// Body weight: one stored document per Monday-to-Sunday week, holding a weight per date.
-let tab=ls.get('tab','gym'),bdata={},bseen=false,bfresh=false,bbusy=false,bkey='',btimer;
+// Body: one stored document per Monday-to-Sunday week, holding a weight (days) and calories (kcal) per date.
+let tab=ls.get('tab','gym'),bdata={},kdata={},bseen=false,bfresh=false,bbusy=false,bkey='',btimer;
 const bd=ls.get('bodydrafts',{}),plus=(id,n)=>{const d=dateOf(id);return dayId(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n))};
 const monday=id=>plus(id,-((dateOf(id).getDay()+6)%7));
-const weight=id=>bd[id]?bd[id].w:bdata[monday(id)]?.[id]||'';
+const weight=id=>bd[id]?.w??(bdata[monday(id)]?.[id]||''),kcal=id=>bd[id]?.k??(kdata[monday(id)]?.[id]||'');
 const short=id=>dateOf(id).toLocaleDateString(undefined,{day:'numeric',month:'short'});
 function showTab(){const B=tab==='body';$('gym').hidden=B;$('body').hidden=!B;$('tgym').setAttribute('aria-pressed',!B);$('tbody').setAttribute('aria-pressed',B);if(B)drawBody()}
 // Switching between Gym and Body always lands on the start of that page: Gym log on its first section, or Body weight.
@@ -312,13 +314,13 @@ function pick(t){if(tab===t)return;tab=t;ls.set('tab',t);
   scrollTo(0,0);showTab()}
 $('tgym').onclick=()=>pick('gym');$('tbody').onclick=()=>pick('body');
 function drawBody(){if(tab!=='body'||!bseen)return;
-  const now=dayId(),cur=monday(now),used=[...Object.keys(bdata).filter(k=>Object.keys(bdata[k]).length),...Object.keys(bd).filter(k=>bd[k].w).map(monday),cur].sort(),start=used[0];
+  const now=dayId(),cur=monday(now),used=[...[bdata,kdata].flatMap(o=>Object.keys(o).filter(k=>Object.keys(o[k]).length)),...Object.keys(bd).filter(k=>bd[k].w||bd[k].k).map(monday),cur].sort(),start=used[0];
   const n=Math.max(20,Math.round((dateOf(cur)-dateOf(start))/6048e5)+1),key=[start,n,now].join();
   const busyInput=$('weeks').contains(document.activeElement);
   if(key!==bkey&&!busyInput){bkey=key;
     $('weeks').replaceChildren(...Array.from({length:n},(_,w)=>{const m=plus(start,7*w),rows=Array.from({length:7},(_,i)=>dayRow(plus(m,i),i,now));
-      return el('section',{className:'week'},el('div',{className:'wk'},el('div',{},el('h2',{textContent:'Week '+(w+1)}),el('small',{textContent:short(m)+' – '+short(plus(m,6))})),el('div',{className:'avg'},el('span',{textContent:'Weekly average'}),el('output',{id:'avg-'+m}))),...rows)}))}
-  for(const x of $('weeks').querySelectorAll('input')){const v=weight(x.dataset.d);if(x!==document.activeElement&&x.value!==v)x.value=v}
+      return el('section',{className:'week'},el('div',{className:'wk'},el('div',{},el('h2',{textContent:'Week '+(w+1)}),el('small',{textContent:short(m)+' – '+short(plus(m,6))})),el('div',{className:'avg'},el('span',{textContent:'Weekly average'}),el('div',{},el('output',{id:'avg-'+m}),el('output',{id:'kav-'+m})))),...rows)}))}
+  for(const x of $('weeks').querySelectorAll('input')){const v=(x.dataset.f==='k'?kcal:weight)(x.dataset.d);if(x!==document.activeElement&&x.value!==v)x.value=v}
   averages();
   const G=bview==='graph';$('weeks').hidden=G;jumpTo();if(G)return drawGraph();$('graph').hidden=true}
 // Graph: one point per day with a weight, spaced by real date; missed days are bridged by the line.
@@ -362,31 +364,32 @@ function lineChart(){
   svg.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d&&pts.length){e.preventDefault();mark(Math.max(0,Math.min(pts.length-1,(pts[hot]?hot:pts.length-1)+d)))}});
   const size=new ResizeObserver(draw);size.observe(svg);
   return {root,set(p,o){pts=p;opt=o;draw()},reset(){hot=-1}}}
-function dayRow(id,i,now){
-  const inp=el('input',{id:'bw-'+id,inputMode:'decimal',autocomplete:'off',maxLength:6,value:weight(id),disabled:id>now,onfocus(){this.select()},onkeydown(e){if(e.key==='Enter')this.blur()},
-    oninput(){const v=this.value.replace(/,/g,'.').replace(/[^\d.]/g,'');if(v!==this.value)this.value=v;bd[id]={w:v,rev:(bd[id]?.rev||0)+1};ls.set('bodydrafts',bd);averages();jumpTo();clearTimeout(btimer);btimer=setTimeout(flushBody,700)}});
-  inp.dataset.d=id;const name=dateOf(id).toLocaleDateString(undefined,{weekday:'long'});inp.setAttribute('aria-label',`Weight, ${name} ${short(id)}`);
-  return el('div',{className:'day'+(id===now?' now':id>now?' later':'')},el('span',{textContent:'Day '+(i+1)}),el('div',{},el('b',{textContent:name}),el('small',{textContent:id===now?'Today':short(id)})),el('label',{},inp,el('span',{textContent:unit})))}
-// The most recent day holding a weight, and the button that scrolls to it.
-const lastLogged=()=>[...new Set([...Object.values(bdata).flatMap(Object.keys),...Object.keys(bd)])].filter(k=>parseFloat(weight(k))>0).sort().at(-1);
+function dayRow(id,i,now){const name=dateOf(id).toLocaleDateString(undefined,{weekday:'long'});
+  const box=(f,label,tag,get)=>{const inp=el('input',{id:(f==='w'?'bw-':'kc-')+id,inputMode:f==='w'?'decimal':'numeric',autocomplete:'off',maxLength:f==='w'?6:5,value:get(id),placeholder:tag,disabled:id>now,onfocus(){this.select()},onkeydown(e){if(e.key==='Enter')this.blur()},
+      oninput(){const v=f==='w'?this.value.replace(/,/g,'.').replace(/[^\d.]/g,''):this.value.replace(/\D/g,'');if(v!==this.value)this.value=v;
+        bd[id]={...bd[id],[f]:v,rev:(bd[id]?.rev||0)+1};ls.set('bodydrafts',bd);averages();jumpTo();clearTimeout(btimer);btimer=setTimeout(flushBody,700)}});
+    inp.dataset.d=id;inp.dataset.f=f;inp.setAttribute('aria-label',`${label}, ${name} ${short(id)}`);return el('label',{},inp,el('span',{textContent:tag}))};
+  return el('div',{className:'day'+(id===now?' now':id>now?' later':'')},el('span',{textContent:'Day '+(i+1)}),el('div',{},el('b',{textContent:name}),el('small',{textContent:id===now?'Today':short(id)})),box('w','Weight',unit,weight),box('k','Calories','kcal',kcal))}
+// The most recent day holding a weight or calories, and the button that scrolls to it.
+const lastLogged=()=>[...new Set([...Object.values(bdata).flatMap(Object.keys),...Object.values(kdata).flatMap(Object.keys),...Object.keys(bd)])].filter(k=>weight(k)>0||kcal(k)>0).sort().at(-1);
 function jumpTo(){const k=lastLogged();$('jump').hidden=!k||bview==='graph';if(k)$('jump').querySelector('b').textContent=short(k)}
 $('jump').firstChild.onclick=()=>{const row=$('bw-'+lastLogged())?.closest('.day');if(!row)return;
   row.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});row.classList.add('hit');clearTimeout(row.t);row.t=setTimeout(()=>row.classList.remove('hit'),2500)};
-// Averages the days that have a weight; empty days are left out.
-function averages(){for(const o of $('weeks').querySelectorAll('output')){const m=o.id.slice(4),v=Array.from({length:7},(_,i)=>parseFloat(weight(plus(m,i)))).filter(x=>x>0);
-  o.textContent=v.length?(v.reduce((a,b)=>a+b)/v.length).toFixed(1)+' '+unit:'–'}}
+// Each average uses only the days that have that number; empty days are left out.
+function averages(){for(const o of $('weeks').querySelectorAll('output')){const m=o.id.slice(4),K=o.id.startsWith('kav-'),v=Array.from({length:7},(_,i)=>parseFloat((K?kcal:weight)(plus(m,i)))).filter(x=>x>0),a=v.length?v.reduce((a,b)=>a+b)/v.length:0;
+  o.textContent=(!a?'–':K?Math.round(a).toLocaleString():a.toFixed(1))+' '+(K?'kcal':unit)}}
 $('weeks').addEventListener('focusout',()=>setTimeout(drawBody,250));
 async function flushBody(){if(!db||!bfresh||bbusy)return;bbusy=true;
-  try{let k;while((k=Object.keys(bd)[0])){const m=monday(k),mineNow=Object.keys(bd).filter(d=>monday(d)===m),revs=mineNow.map(d=>bd[d].rev),days={...bdata[m]};
-      for(const d of mineNow)if(bd[d].w)days[d]=bd[d].w;else delete days[d];
-      const ref=db.doc('body/'+m);await(Object.keys(days).length?ref.set({days}):ref.delete());
-      bdata[m]=days;mineNow.forEach((d,i)=>{if(bd[d].rev===revs[i])delete bd[d]});ls.set('bodydrafts',bd)}
+  try{let k;while((k=Object.keys(bd)[0])){const m=monday(k),mineNow=Object.keys(bd).filter(d=>monday(d)===m),revs=mineNow.map(d=>bd[d].rev),days={...bdata[m]},kc={...kdata[m]};
+      for(const d of mineNow)for(const [f,to] of [['w',days],['k',kc]])if(f in bd[d]){if(bd[d][f])to[d]=bd[d][f];else delete to[d]}
+      const ref=db.doc('body/'+m);await(Object.keys(days).length||Object.keys(kc).length?ref.set({days,kcal:kc}):ref.delete());
+      bdata[m]=days;kdata[m]=kc;mineNow.forEach((d,i)=>{if(bd[d].rev===revs[i])delete bd[d]});ls.set('bodydrafts',bd)}
     $('bmsg').textContent=''}
   catch{$('bmsg').textContent='That didn’t save yet. Trying again.'}
   bbusy=false}
 function startBody(){const slow=setTimeout(()=>{$('bmsg').textContent='Still opening your weight…'},10000);
   db.collection('body').limit(1000).onSnapshot(q=>{if(q.metadata.fromCache&&q.empty)return;
-    bdata=Object.fromEntries(q.docs.map(d=>[d.id,Object.fromEntries(Object.entries(d.data().days||{}).map(([k,v])=>[k,String(v)]))]));
+    const read=f=>Object.fromEntries(q.docs.map(d=>[d.id,Object.fromEntries(Object.entries(d.data()[f]||{}).map(([k,v])=>[k,String(v)]))]));bdata=read('days');kdata=read('kcal');
     if(!q.metadata.fromCache){bfresh=true;clearTimeout(slow)}
     if(!bseen||bfresh&&!Object.keys(bd).length)$('bmsg').textContent='';bseen=true;drawBody();if(Object.keys(bd).length)flushBody()},
     ()=>{clearTimeout(slow);$('bmsg').textContent='Your weight couldn’t be loaded. Reopen the page to try again.'})}
